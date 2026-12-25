@@ -126,6 +126,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "child_home": {
+        "name": "{person} at home"
+      }
+    },
     "sensor": {
       "monthly_cost_total": {
         "name": "Monthly cost"
@@ -171,6 +176,20 @@
       },
       "chores_left": {
         "name": "Chores left {person}"
+      },
+      "weather_warning": {
+        "name": "Weather warning",
+        "state": {
+          "none": "None",
+          "message": "Message",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red",
+          "vma": "Public warning (VMA)"
+        }
+      },
+      "next_post_day": {
+        "name": "Next post day"
       }
     },
     "todo": {

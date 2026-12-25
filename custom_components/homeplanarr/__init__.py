@@ -20,7 +20,7 @@ from .coordinator import HomeplanarrCoordinator, ShoppingCoordinator
 from .pusher import Pusher
 from .shopping_mirror import ShoppingMirror, store_for
 
-PLATFORMS = [Platform.SENSOR, Platform.TODO]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.TODO]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 ATTR_CHORE = "chore"
