@@ -29,6 +29,13 @@ start of the cheapest three hours, devices with low battery and silent sensors.
 **Next waste pickup** (a date; attributes: days left, the bins, and each home's
 next pickup) and one **Chores left** sensor per person (the chores assigned to
 them that are due today or overdue; attributes: overdue count and the chores).
+For Swedish homes: **Weather warning** (none, message, yellow, orange, red or
+VMA: the worst SMHI warning or public warning in force at the main residence;
+attribute: each warning's text) and **Next post day** (PostNord's next letter
+day at the home's postcode; attributes: today, tomorrow). For every-other-week
+schedules (Calendar → Plan the week): one **at home** presence sensor per child,
+on when the schedule says the child is here today (attribute: the next
+hand-over day).
 
 **Shopping list:** the household's shopping list is a to-do list in Home
 Assistant (`todo.homeplanarr_shopping_list`), synced both ways. Adding, renaming,

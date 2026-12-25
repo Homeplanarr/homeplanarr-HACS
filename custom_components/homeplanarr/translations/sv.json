@@ -126,6 +126,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "child_home": {
+        "name": "{person} hemma"
+      }
+    },
     "sensor": {
       "monthly_cost_total": {
         "name": "Månadskostnad"
@@ -171,6 +176,20 @@
       },
       "chores_left": {
         "name": "Sysslor kvar {person}"
+      },
+      "weather_warning": {
+        "name": "Vädervarning",
+        "state": {
+          "none": "Ingen",
+          "message": "Meddelande",
+          "yellow": "Gul",
+          "orange": "Orange",
+          "red": "Röd",
+          "vma": "VMA"
+        }
+      },
+      "next_post_day": {
+        "name": "Nästa postdag"
       }
     },
     "todo": {

@@ -104,6 +104,32 @@ async def test_waste_and_chores_per_person(hass: HomeAssistant, api) -> None:
     assert hass.states.get("sensor.homeplanarr_chores_left_bob").state == "unavailable"
 
 
+async def test_warnings_post_and_children_home(hass: HomeAssistant, api) -> None:
+    entry = await _setup(hass, {})
+    warning = hass.states.get("sensor.homeplanarr_weather_warning")
+    assert warning is not None, [s.entity_id for s in hass.states.async_all()]
+    assert warning.state == "yellow"
+    assert warning.attributes["warnings"][0]["text"] == "Gul varning: vind"
+    post = hass.states.get("sensor.homeplanarr_next_post_day")
+    assert post.state == "2026-10-17"
+    assert post.attributes["post_tomorrow"] is True
+    mira = hass.states.get("binary_sensor.homeplanarr_mira_at_home")
+    assert mira is not None, [s.entity_id for s in hass.states.async_all()]
+    assert mira.state == "on"
+    assert mira.attributes["next_handover"] == "2026-10-19"
+
+    # away by the schedule, and no warning in force
+    api.sensors.return_value = {
+        **api.sensors.return_value,
+        "warning_level": "none",
+        "children_home": [{"user_id": 5, "name": "Mira", "home": False, "next_handover": "2026-10-26"}],
+    }
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.homeplanarr_weather_warning").state == "none"
+    assert hass.states.get("binary_sensor.homeplanarr_mira_at_home").state == "off"
+
+
 async def test_auth_failure_starts_reauth(hass: HomeAssistant, api) -> None:
     api.sensors.side_effect = HomeplanarrAuthError("revoked")
     entry = MockConfigEntry(

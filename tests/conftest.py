@@ -31,6 +31,12 @@ SUMMARY = {
         {"user_id": 1, "name": "Alice", "open": 0, "overdue": 0, "chores": []},
         {"user_id": 2, "name": "Bob", "open": 2, "overdue": 1, "chores": ["Disk", "Dammsuga"]},
     ],
+    "children_home": [{"user_id": 5, "name": "Mira", "home": True, "next_handover": "2026-10-19"}],
+    "warning_level": "YELLOW",
+    "warnings": [{"level": "YELLOW", "source": "smhi", "text": "Gul varning: vind", "ends_at": "2026-10-17T18:00:00Z"}],
+    "post_next_date": "2026-10-17",
+    "post_today": False,
+    "post_tomorrow": True,
     "currency": "SEK",
 }
 

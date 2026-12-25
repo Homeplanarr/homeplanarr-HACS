@@ -53,6 +53,18 @@ def _local_ts(key: str) -> Callable[[dict[str, Any]], datetime | None]:
     return read
 
 
+WARNING_LEVELS = ["none", "message", "yellow", "orange", "red", "vma"]
+
+
+def _warning_level(data: dict[str, Any]) -> str | None:
+    """SMHI's level as an enum state: MESSAGE/YELLOW/ORANGE/RED/VMA, lower-cased."""
+    raw = data.get("warning_level")
+    if raw is None:
+        return None
+    level = str(raw).lower()
+    return level if level in WARNING_LEVELS else None
+
+
 def _date(key: str) -> Callable[[dict[str, Any]], date | None]:
     def read(data: dict[str, Any]) -> date | None:
         raw = data.get(key)
@@ -141,6 +153,21 @@ SENSORS: tuple[HomeplanarrSensorDescription, ...] = (
         device_class=SensorDeviceClass.DATE,
         value_fn=_date("waste_next_date"),
         attrs=("waste_next_days", "waste_next_types", "waste_next_place", "waste_homes"),
+    ),
+    HomeplanarrSensorDescription(
+        key="warning_level",
+        translation_key="weather_warning",
+        device_class=SensorDeviceClass.ENUM,
+        options=WARNING_LEVELS,
+        value_fn=_warning_level,
+        attrs=("warnings",),
+    ),
+    HomeplanarrSensorDescription(
+        key="post_next_date",
+        translation_key="next_post_day",
+        device_class=SensorDeviceClass.DATE,
+        value_fn=_date("post_next_date"),
+        attrs=("post_today", "post_tomorrow"),
     ),
     HomeplanarrSensorDescription(
         key="low_battery_devices",
