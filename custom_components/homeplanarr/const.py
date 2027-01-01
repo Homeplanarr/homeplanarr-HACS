@@ -14,9 +14,13 @@ CONF_BATTERY_ENTITIES = "battery_entities"
 CONF_FORWARD_TAGS = "forward_tags"
 # An existing HA to-do list to sync the shopping list with; unset = our own list.
 CONF_SHOPPING_LIST = "shopping_list"
-# A car's odometer sensors, and which Homeplanarr vehicle each belongs to
-# ({entity_id: vehicle id as a string}).
+# A car's odometer, battery level and range sensors. CONF_ODOMETERS pairs every
+# one of them with its Homeplanarr vehicle ({entity_id: vehicle id as a string});
+# it is named after the odometers because those came first.
 CONF_ODOMETER_ENTITIES = "odometer_entities"
+CONF_CAR_BATTERY_ENTITIES = "car_battery_entities"
+CONF_CAR_RANGE_ENTITIES = "car_range_entities"
+CAR_ENTITIES = (CONF_ODOMETER_ENTITIES, CONF_CAR_BATTERY_ENTITIES, CONF_CAR_RANGE_ENTITIES)
 CONF_ODOMETERS = "odometers"
 # Home Assistant users -> household members ({HA user id: member id as a
 # string}), so a tag scan is credited to whoever scanned it.

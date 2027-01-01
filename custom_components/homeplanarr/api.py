@@ -92,6 +92,9 @@ class HomeplanarrApi:
     async def odometer(self, readings: list[dict[str, Any]]) -> Any:
         return await self._request("POST", f"{HA_PREFIX}/odometer", readings)
 
+    async def vehicle_charge(self, readings: list[dict[str, Any]]) -> Any:
+        return await self._request("POST", f"{HA_PREFIX}/vehicle-charge", readings)
+
     async def chore_event(self, chore: str, member: str, comment: str | None) -> Any:
         body: dict[str, Any] = {"chore": chore, "member": member}
         if comment:

@@ -23,6 +23,8 @@
           "level_entities": "Indoor sensors (temperature, humidity, CO2, radon)",
           "battery_entities": "Battery levels (smoke and leak detectors...)",
           "odometer_entities": "Car odometers",
+          "car_battery_entities": "Car battery level",
+          "car_range_entities": "Car range",
           "forward_tags": "Forward NFC tag scans to Homeplanarr chores",
           "shopping_list": "Sync the shopping list with an existing list (optional)"
         },
@@ -33,7 +35,9 @@
           "solar_entities": "Total production meters; the production per hour is sent.",
           "level_entities": "The current value is sent once an hour. The entity's area is matched to a room with the same name.",
           "battery_entities": "Shown under Integrations with a low-battery warning.",
-          "odometer_entities": "If your car is in Home Assistant, pick its odometer sensor. Next you pick which vehicle in Homeplanarr it belongs to; the reading goes to the vehicle's log once a day.",
+          "odometer_entities": "If your car is in Home Assistant, pick its odometer sensor. Next you pick which vehicle in Homeplanarr it belongs to. Sent once an hour.",
+          "car_battery_entities": "An electric car's battery level in percent. Shown on the vehicle in Homeplanarr and on the wall board.",
+          "car_range_entities": "How far the car can drive on what is in the battery. Not the odometer.",
           "forward_tags": "Tags registered in Homeplanarr complete their chore. Next you can link Home Assistant's tags to chores and Home Assistant's users to household members.",
           "shopping_list": "Pick a to-do list you already use, such as Shopping list or Google Keep, and Homeplanarr's shopping list is kept in step with it instead of adding a list of its own. Items already on it are added to Homeplanarr. Leave empty for Homeplanarr's own list."
         }
@@ -47,7 +51,7 @@
       },
       "vehicles": {
         "title": "Which vehicle?",
-        "description": "Pick the vehicle in Homeplanarr each odometer belongs to. Add vehicles under Vehicles in Homeplanarr."
+        "description": "Pick the vehicle in Homeplanarr each car belongs to. Sensors on the same device in Home Assistant are one car, so only the first of them is listed. Add vehicles under Vehicles in Homeplanarr."
       },
       "tags": {
         "title": "Which chore does each tag complete?",
@@ -63,7 +67,8 @@
       "no_subscription": "The household has no active subscription.",
       "cannot_connect": "Could not reach Homeplanarr at that address.",
       "own_list": "Pick another list than Homeplanarr's own.",
-      "no_vehicles": "Homeplanarr has no vehicles yet. Add the car under Vehicles first."
+      "no_vehicles": "Homeplanarr has no vehicles yet. Add the car under Vehicles first.",
+      "range_is_odometer": "That is the odometer. Pick the sensor for how far the car can drive."
     },
     "abort": {
       "already_configured": "That Homeplanarr address is already set up.",
@@ -83,6 +88,8 @@
           "level_entities": "Indoor sensors (temperature, humidity, CO2, radon)",
           "battery_entities": "Battery levels (smoke and leak detectors...)",
           "odometer_entities": "Car odometers",
+          "car_battery_entities": "Car battery level",
+          "car_range_entities": "Car range",
           "forward_tags": "Forward NFC tag scans to Homeplanarr chores",
           "shopping_list": "Sync the shopping list with an existing list (optional)"
         },
@@ -93,14 +100,16 @@
           "solar_entities": "Total production meters; the production per hour is sent.",
           "level_entities": "The current value is sent once an hour. The entity's area is matched to a room with the same name.",
           "battery_entities": "Shown under Integrations with a low-battery warning.",
-          "odometer_entities": "If your car is in Home Assistant, pick its odometer sensor. Next you pick which vehicle in Homeplanarr it belongs to; the reading goes to the vehicle's log once a day.",
+          "odometer_entities": "If your car is in Home Assistant, pick its odometer sensor. Next you pick which vehicle in Homeplanarr it belongs to. Sent once an hour.",
+          "car_battery_entities": "An electric car's battery level in percent. Shown on the vehicle in Homeplanarr and on the wall board.",
+          "car_range_entities": "How far the car can drive on what is in the battery. Not the odometer.",
           "forward_tags": "Tags registered in Homeplanarr complete their chore. Next you can link Home Assistant's tags to chores and Home Assistant's users to household members.",
           "shopping_list": "Pick a to-do list you already use, such as Shopping list or Google Keep, and Homeplanarr's shopping list is kept in step with it instead of adding a list of its own. Items already on it are added to Homeplanarr. Leave empty for Homeplanarr's own list."
         }
       },
       "vehicles": {
         "title": "Which vehicle?",
-        "description": "Pick the vehicle in Homeplanarr each odometer belongs to. Add vehicles under Vehicles in Homeplanarr."
+        "description": "Pick the vehicle in Homeplanarr each car belongs to. Sensors on the same device in Home Assistant are one car, so only the first of them is listed. Add vehicles under Vehicles in Homeplanarr."
       },
       "tags": {
         "title": "Which chore does each tag complete?",
@@ -114,7 +123,8 @@
     "error": {
       "own_list": "Pick another list than Homeplanarr's own.",
       "no_vehicles": "Homeplanarr has no vehicles yet. Add the car under Vehicles first.",
-      "cannot_connect": "Could not reach Homeplanarr at that address."
+      "cannot_connect": "Could not reach Homeplanarr at that address.",
+      "range_is_odometer": "That is the odometer. Pick the sensor for how far the car can drive."
     }
   },
   "selector": {

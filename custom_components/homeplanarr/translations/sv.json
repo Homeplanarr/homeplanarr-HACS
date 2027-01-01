@@ -23,6 +23,8 @@
           "level_entities": "Inomhussensorer (temperatur, luftfuktighet, CO2, radon)",
           "battery_entities": "Batterinivåer (brandvarnare, läckagelarm...)",
           "odometer_entities": "Bilens mätarställning",
+          "car_battery_entities": "Bilens batterinivå",
+          "car_range_entities": "Bilens räckvidd",
           "forward_tags": "Skicka NFC-taggskanningar till sysslor i Homeplanarr",
           "shopping_list": "Synka inköpslistan med en befintlig lista (valfritt)"
         },
@@ -33,7 +35,9 @@
           "solar_entities": "Totalmätare för produktion, produktionen per timme skickas.",
           "level_entities": "Aktuellt värde skickas en gång i timmen. Entitetens område matchas mot ett rum med samma namn.",
           "battery_entities": "Visas under Integrationer med varning vid lågt batteri.",
-          "odometer_entities": "Om bilen finns i Home Assistant, välj dess mätarställningssensor. Sedan väljer du vilket fordon i Homeplanarr den hör till; värdet hamnar i fordonets logg en gång om dagen.",
+          "odometer_entities": "Om bilen finns i Home Assistant, välj dess mätarställningssensor. Sedan väljer du vilket fordon i Homeplanarr den hör till. Skickas en gång i timmen.",
+          "car_battery_entities": "Elbilens batterinivå i procent. Visas på fordonet i Homeplanarr och på tavlan.",
+          "car_range_entities": "Hur långt bilen kan köra på det som finns i batteriet. Inte mätarställningen.",
           "forward_tags": "Taggar som är registrerade i Homeplanarr bockar av sin syssla. Sedan kan du koppla Home Assistants taggar till sysslor och Home Assistants användare till hushållets medlemmar.",
           "shopping_list": "Välj en att göra-lista du redan använder, till exempel Inköpslista eller Google Keep, så hålls Homeplanarrs inköpslista i takt med den i stället för att en egen lista läggs till. Det som redan står på den läggs till i Homeplanarr. Lämna tomt för Homeplanarrs egen lista."
         }
@@ -47,7 +51,7 @@
       },
       "vehicles": {
         "title": "Vilket fordon?",
-        "description": "Välj vilket fordon i Homeplanarr varje mätarställning hör till. Fordon läggs till under Fordon i Homeplanarr."
+        "description": "Välj vilket fordon i Homeplanarr varje bil är. Sensorer på samma enhet i Home Assistant är en och samma bil, så bara den första av dem visas. Fordon läggs till under Fordon i Homeplanarr."
       },
       "tags": {
         "title": "Vilken syssla bockar varje tagg av?",
@@ -63,7 +67,8 @@
       "no_subscription": "Hushållet har ingen aktiv prenumeration.",
       "cannot_connect": "Kunde inte nå Homeplanarr på den adressen.",
       "own_list": "Välj en annan lista än Homeplanarrs egen.",
-      "no_vehicles": "Homeplanarr har inga fordon än. Lägg först till bilen under Fordon."
+      "no_vehicles": "Homeplanarr har inga fordon än. Lägg först till bilen under Fordon.",
+      "range_is_odometer": "Det där är mätarställningen. Välj sensorn för hur långt bilen kan köra."
     },
     "abort": {
       "already_configured": "Den Homeplanarr-adressen är redan inlagd.",
@@ -83,6 +88,8 @@
           "level_entities": "Inomhussensorer (temperatur, luftfuktighet, CO2, radon)",
           "battery_entities": "Batterinivåer (brandvarnare, läckagelarm...)",
           "odometer_entities": "Bilens mätarställning",
+          "car_battery_entities": "Bilens batterinivå",
+          "car_range_entities": "Bilens räckvidd",
           "forward_tags": "Skicka NFC-taggskanningar till sysslor i Homeplanarr",
           "shopping_list": "Synka inköpslistan med en befintlig lista (valfritt)"
         },
@@ -93,14 +100,16 @@
           "solar_entities": "Totalmätare för produktion, produktionen per timme skickas.",
           "level_entities": "Aktuellt värde skickas en gång i timmen. Entitetens område matchas mot ett rum med samma namn.",
           "battery_entities": "Visas under Integrationer med varning vid lågt batteri.",
-          "odometer_entities": "Om bilen finns i Home Assistant, välj dess mätarställningssensor. Sedan väljer du vilket fordon i Homeplanarr den hör till; värdet hamnar i fordonets logg en gång om dagen.",
+          "odometer_entities": "Om bilen finns i Home Assistant, välj dess mätarställningssensor. Sedan väljer du vilket fordon i Homeplanarr den hör till. Skickas en gång i timmen.",
+          "car_battery_entities": "Elbilens batterinivå i procent. Visas på fordonet i Homeplanarr och på tavlan.",
+          "car_range_entities": "Hur långt bilen kan köra på det som finns i batteriet. Inte mätarställningen.",
           "forward_tags": "Taggar som är registrerade i Homeplanarr bockar av sin syssla. Sedan kan du koppla Home Assistants taggar till sysslor och Home Assistants användare till hushållets medlemmar.",
           "shopping_list": "Välj en att göra-lista du redan använder, till exempel Inköpslista eller Google Keep, så hålls Homeplanarrs inköpslista i takt med den i stället för att en egen lista läggs till. Det som redan står på den läggs till i Homeplanarr. Lämna tomt för Homeplanarrs egen lista."
         }
       },
       "vehicles": {
         "title": "Vilket fordon?",
-        "description": "Välj vilket fordon i Homeplanarr varje mätarställning hör till. Fordon läggs till under Fordon i Homeplanarr."
+        "description": "Välj vilket fordon i Homeplanarr varje bil är. Sensorer på samma enhet i Home Assistant är en och samma bil, så bara den första av dem visas. Fordon läggs till under Fordon i Homeplanarr."
       },
       "tags": {
         "title": "Vilken syssla bockar varje tagg av?",
@@ -114,7 +123,8 @@
     "error": {
       "own_list": "Välj en annan lista än Homeplanarrs egen.",
       "no_vehicles": "Homeplanarr har inga fordon än. Lägg först till bilen under Fordon.",
-      "cannot_connect": "Kunde inte nå Homeplanarr på den adressen."
+      "cannot_connect": "Kunde inte nå Homeplanarr på den adressen.",
+      "range_is_odometer": "Det där är mätarställningen. Välj sensorn för hur långt bilen kan köra."
     }
   },
   "selector": {
