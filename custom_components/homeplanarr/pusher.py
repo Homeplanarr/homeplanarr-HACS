@@ -10,6 +10,8 @@ Replaces the hand-written utility_meter + rest_command + automation setup:
 * Level sensors (temperature, humidity, CO2, radon...) send their current
   value once an hour, with the entity's area as the room.
 * Battery sensors are reported as devices once an hour.
+* A car's odometer is sent once an hour; its battery level and range also at
+  every quarter hour when they have changed.
 
 The integration keeps each meter's last value itself (in .storage), so no
 utility_meter helper is needed and a restart does not lose the period.
@@ -28,6 +30,7 @@ from homeassistant.const import (
     ATTR_UNIT_OF_MEASUREMENT,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfLength,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
@@ -37,10 +40,14 @@ from homeassistant.helpers.event import async_call_later, async_track_utc_time_c
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import DistanceConverter
 
 from .api import HomeplanarrApi, HomeplanarrError, HomeplanarrRequestError
 from .const import (
+    CAR_ENTITIES,
     CONF_BATTERY_ENTITIES,
+    CONF_CAR_BATTERY_ENTITIES,
+    CONF_CAR_RANGE_ENTITIES,
     CONF_ENERGY_ENTITIES,
     CONF_ENERGY_INTERVAL,
     CONF_FORWARD_TAGS,
@@ -168,6 +175,7 @@ class Pusher:
         self._pending_energy: list[dict[str, Any]] = []
         self._pending_metrics: list[dict[str, Any]] = []
         self._warned: set[str] = set()
+        self._car_charge: list[dict[str, Any]] = []  # as last sent
 
     @property
     def options(self) -> dict[str, Any]:
@@ -202,10 +210,17 @@ class Pusher:
                     CONF_BATTERY_ENTITIES,
                 )
             )
-            or self._odometers
+            or self._car_sensors
         ):
             self._unsubs.append(
                 async_track_utc_time_change(self.hass, self._on_hour_tick, minute=0, second=25)
+            )
+        if self._list(CONF_CAR_BATTERY_ENTITIES) or self._list(CONF_CAR_RANGE_ENTITIES):
+            # the hour itself is covered by the hourly push above
+            self._unsubs.append(
+                async_track_utc_time_change(
+                    self.hass, self._on_quarter_tick, minute=[15, 30, 45], second=25
+                )
             )
         if self.options.get(CONF_FORWARD_TAGS):
             self._unsubs.append(self.hass.bus.async_listen("tag_scanned", self._on_tag))
@@ -225,11 +240,11 @@ class Pusher:
                 floor_to(now, 60), self._meter_values(), timedelta(hours=1), set(meters)
             )
         await self._save()
-        # Indoor sensors, batteries and odometers are current values: send them
+        # Indoor sensors, batteries and cars are current values: send them
         # soon, so a sensor just picked shows up without waiting for the hour.
         # Not straight away: at startup Bluetooth and cloud sensors (Airthings,
         # cars) have no value yet, so wait for HA to have started, then a minute.
-        if self._list(CONF_LEVEL_ENTITIES) or self._list(CONF_BATTERY_ENTITIES) or self._odometers:
+        if self._list(CONF_LEVEL_ENTITIES) or self._list(CONF_BATTERY_ENTITIES) or self._car_sensors:
             self._unsubs.append(async_at_started(self.hass, self._on_started))
 
     @callback
@@ -249,6 +264,7 @@ class Pusher:
         await self._send_metrics()
         await self._send_devices()
         await self._send_odometers()
+        await self._send_car_charge()
         await self._save()
 
     @callback
@@ -418,6 +434,7 @@ class Pusher:
         await self._send_metrics()
         await self._send_devices()
         await self._send_odometers()
+        await self._send_car_charge()
         await self._save()
 
     def _level_readings(self, now: datetime) -> list[dict[str, Any]]:
@@ -489,19 +506,20 @@ class Pusher:
         state = self.hass.states.get(entity_id)
         return str(state.attributes.get(ATTR_FRIENDLY_NAME, entity_id)) if state else entity_id
 
-    # --- odometers --------------------------------------------------------------------
+    # --- cars -------------------------------------------------------------------------
+
+    def _paired(self, key: str) -> dict[str, str]:
+        """{entity: vehicle id} for the car sensors still picked under `key`."""
+        vehicles = self.options.get(CONF_ODOMETERS) or {}
+        return {e: vehicles[e] for e in self._list(key) if vehicles.get(e)}
 
     @property
-    def _odometers(self) -> dict[str, str]:
-        """{odometer entity: vehicle id} for the sensors that are still picked."""
-        picked = set(self._list(CONF_ODOMETER_ENTITIES))
-        return {
-            e: v for e, v in (self.options.get(CONF_ODOMETERS) or {}).items() if e in picked and v
-        }
+    def _car_sensors(self) -> bool:
+        return any(self._paired(key) for key in CAR_ENTITIES)
 
     async def _send_odometers(self) -> None:
         readings = []
-        for entity_id, vehicle_id in self._odometers.items():
+        for entity_id, vehicle_id in self._paired(CONF_ODOMETER_ENTITIES).items():
             value = self._number(entity_id, None)
             if value is None or value < 0:
                 continue
@@ -514,10 +532,43 @@ class Pusher:
         if not readings:
             return
         try:
-            # Homeplanarr keeps one entry a day and ignores unchanged values
+            # Homeplanarr keeps the highest value and ignores unchanged ones
             await self.api.odometer(readings)
         except HomeplanarrError as err:
             _LOGGER.warning("Homeplanarr: odometer readings not sent: %s", err)
+
+    def _range_km(self, entity_id: str) -> float | None:
+        value = self._number(entity_id, None)
+        state = self.hass.states.get(entity_id)
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) if state else None
+        if value is None or value < 0 or (unit and unit not in DistanceConverter.VALID_UNITS):
+            return None
+        return round(DistanceConverter.convert(value, unit or "km", UnitOfLength.KILOMETERS), 1)
+
+    async def _on_quarter_tick(self, _now: datetime) -> None:
+        await self._send_car_charge(only_changed=True)
+
+    async def _send_car_charge(self, only_changed: bool = False) -> None:
+        """Each car's battery level and range in one reading, as Homeplanarr keeps
+        only the latest and takes what is left out as not known."""
+        cars: dict[str, dict[str, Any]] = {}
+        for entity_id, vehicle_id in self._paired(CONF_CAR_BATTERY_ENTITIES).items():
+            value = self._number(entity_id, None)
+            if value is not None and 0 <= value <= 100:
+                cars.setdefault(vehicle_id, {})["battery"] = value
+        for entity_id, vehicle_id in self._paired(CONF_CAR_RANGE_ENTITIES).items():
+            km = self._range_km(entity_id)
+            if km is not None:
+                cars.setdefault(vehicle_id, {}).update(range=km, unit="km")
+        readings = [{"vehicle_id": int(v), **values} for v, values in cars.items()]
+        if not readings or (only_changed and readings == self._car_charge):
+            return
+        # also when it fails: the hourly push tries again
+        self._car_charge = readings
+        try:
+            await self.api.vehicle_charge(readings)
+        except HomeplanarrError as err:
+            _LOGGER.warning("Homeplanarr: the car's battery level and range not sent: %s", err)
 
     # --- NFC tags ----------------------------------------------------------------------
 

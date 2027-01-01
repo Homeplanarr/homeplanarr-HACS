@@ -15,7 +15,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HomeplanarrApi, HomeplanarrAuthError, HomeplanarrBillingError, HomeplanarrError
 from .const import (
+    CAR_ENTITIES,
     CONF_BATTERY_ENTITIES,
+    CONF_CAR_BATTERY_ENTITIES,
+    CONF_CAR_RANGE_ENTITIES,
     CONF_MEMBERS,
     CONF_ENERGY_ENTITIES,
     CONF_ENERGY_INTERVAL,
@@ -81,6 +84,12 @@ def entities_schema(current: Mapping[str, Any]) -> vol.Schema:
                 "distance"
             ),
             vol.Optional(
+                CONF_CAR_BATTERY_ENTITIES, **default(CONF_CAR_BATTERY_ENTITIES, [])
+            ): _entities("battery"),
+            vol.Optional(
+                CONF_CAR_RANGE_ENTITIES, **default(CONF_CAR_RANGE_ENTITIES, [])
+            ): _entities("distance"),
+            vol.Optional(
                 CONF_FORWARD_TAGS, **default(CONF_FORWARD_TAGS, False)
             ): selector.BooleanSelector(),
             # suggested, not default: a default comes back when the field is cleared
@@ -98,20 +107,39 @@ def entities_errors(hass: HomeAssistant, user_input: Mapping[str, Any]) -> dict[
         entity = er.async_get(hass).async_get(target)
         if entity is not None and entity.platform == DOMAIN:
             return {CONF_SHOPPING_LIST: "own_list"}
+    # both are distances, so it is easy to pick the odometer as the range
+    if set(user_input.get(CONF_ODOMETER_ENTITIES) or []) & set(
+        user_input.get(CONF_CAR_RANGE_ENTITIES) or []
+    ):
+        return {CONF_CAR_RANGE_ENTITIES: "range_is_odometer"}
     return {}
 
 
+def cars(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, list[str]]:
+    """The picked car sensors by car: those on the same device belong together.
+    {the car's first sensor: all its sensors}; one without a device is on its own."""
+    registry = er.async_get(hass)
+    first: dict[str, str] = {}
+    groups: dict[str, list[str]] = {}
+    for key in CAR_ENTITIES:
+        for entity_id in options.get(key) or []:
+            entity = registry.async_get(entity_id)
+            car = (entity.device_id if entity else None) or entity_id
+            groups.setdefault(first.setdefault(car, entity_id), []).append(entity_id)
+    return groups
+
+
 def vehicles_schema(
-    entities: list[str], vehicles: list[dict[str, Any]], current: Mapping[str, Any]
+    groups: Mapping[str, list[str]], vehicles: list[dict[str, Any]], current: Mapping[str, Any]
 ) -> vol.Schema:
-    """One vehicle picker per odometer sensor, keyed by the sensor's entity id."""
+    """One vehicle picker per car, keyed by the entity id of its first sensor."""
     options = [
         selector.SelectOptionDict(value=str(v["id"]), label=str(v["name"])) for v in vehicles
     ]
     ids = {o["value"] for o in options}
     fields: dict[Any, Any] = {}
-    for entity_id in entities:
-        picked = str(current.get(entity_id) or "")
+    for entity_id, sensors in groups.items():
+        picked = next((str(current[e]) for e in sensors if current.get(e)), "")
         fields[
             vol.Required(entity_id, default=picked if picked in ids else options[0]["value"])
         ] = selector.SelectSelector(
@@ -125,7 +153,7 @@ def vehicles_schema(
 async def fetch_vehicles(
     hass: HomeAssistant, url: str, api_key: str
 ) -> tuple[list[dict[str, Any]], str | None]:
-    """The household's vehicles, or an error key for the odometer field."""
+    """The household's vehicles, or an error key for the field with the car's sensor."""
     api = HomeplanarrApi(async_get_clientsession(hass), url, api_key)
     try:
         vehicles = await api.vehicles()
@@ -159,7 +187,7 @@ def _normalise_url(url: str) -> str:
 
 
 class _Steps:
-    """The steps after "What to send", shared by setup and Configure: pair odometers
+    """The steps after "What to send", shared by setup and Configure: pair cars
     with vehicles, HA's tags with chores and HA's people with members."""
 
     hass: HomeAssistant
@@ -192,11 +220,11 @@ class _Steps:
         errors = entities_errors(self.hass, user_input)
         if errors:
             return errors
-        if user_input.get(CONF_ODOMETER_ENTITIES):
+        if car_field := next((k for k in CAR_ENTITIES if user_input.get(k)), None):
             url, api_key = self._connection()
             self._vehicles, error = await fetch_vehicles(self.hass, url, api_key)
             if error:
-                return {CONF_ODOMETER_ENTITIES: error}
+                return {car_field: error}
         if user_input.get(CONF_FORWARD_TAGS):
             api = self._api()
             try:
@@ -215,7 +243,7 @@ class _Steps:
     async def _next(self, after: str | None = None) -> ConfigFlowResult:
         steps = ["vehicles", "tags", "members"]
         for step in steps[steps.index(after) + 1 if after else 0 :]:
-            if step == "vehicles" and self._options.get(CONF_ODOMETER_ENTITIES):
+            if step == "vehicles" and any(self._options.get(k) for k in CAR_ENTITIES):
                 return await self.async_step_vehicles()
             if not self._options.get(CONF_FORWARD_TAGS):
                 continue
@@ -228,15 +256,16 @@ class _Steps:
     async def async_step_vehicles(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        groups = cars(self.hass, self._options)
         if user_input is not None:
-            self._options[CONF_ODOMETERS] = dict(user_input)
+            self._options[CONF_ODOMETERS] = {
+                e: user_input[car] for car, sensors in groups.items() for e in sensors
+            }
             return await self._next("vehicles")
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id="vehicles",
             data_schema=vehicles_schema(
-                self._options[CONF_ODOMETER_ENTITIES],
-                self._vehicles,
-                self._current().get(CONF_ODOMETERS) or {},
+                groups, self._vehicles, self._current().get(CONF_ODOMETERS) or {}
             ),
         )
 
